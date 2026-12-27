@@ -2,123 +2,164 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#050505">
-<title>GHOST — Retro System Simulation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030303">
+<title>GHOST — System Alert Simulation</title>
 <style>
+:root{--green:#42ff83;--red:#ff2525;--blue:#0716a8}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Consolas,"Courier New",monospace;background:#050505;color:#eee}
-button{font:inherit;cursor:pointer}
-.scene{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020202;color:#eee;font-family:Consolas,"Courier New",monospace}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(0deg,rgba(0,0,0,.24) 0 1px,transparent 1px 4px);mix-blend-mode:multiply}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:19;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.68) 100%)}
+.scene{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px}
 .scene.active{display:flex}
-#errors{background:#030303;align-items:flex-start;justify-content:flex-start;padding:22px}
-.errlog{font-size:clamp(11px,2.3vw,16px);line-height:1.55;color:#ddd;white-space:pre-wrap;overflow:hidden;max-width:100%;text-shadow:0 0 5px #aaa}
-.notice{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;opacity:0}
-.eye{font-size:clamp(42px,10vw,76px);line-height:1.2;filter:grayscale(1)}
-.noticed{font-family:Arial,sans-serif;font-weight:800;letter-spacing:.06em;font-size:clamp(25px,6vw,42px);margin-top:12px}
-#blue{background:#0000aa;padding:18px}
-.dosbox{width:min(760px,96vw);background:#0000aa;border:3px double #ddd;padding:7px;box-shadow:0 0 0 2px #555; color:#fff}
-.dos-title{background:#aaa;color:#000080;text-align:center;font-weight:bold;padding:3px 6px;font-size:14px}
-.dos-body{padding:16px 12px 8px;font-size:clamp(11px,2.5vw,15px);line-height:1.5;min-height:150px}
-.dos-prompt{margin-top:10px;background:#ddd;color:#000080;padding:5px 8px;min-height:25px}
-.dos-foot{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin:12px 4px 3px;color:#ddd}
-.progress{height:16px;border:2px inset #ddd;margin-top:9px;background:#000080}
-.progress>i{display:block;height:100%;width:0;background:#ddd;transition:width .25s}
-.popup{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(330px,82vw);background:#b00000;border:3px ridge #ddd;color:white;padding:14px 12px;text-align:center;box-shadow:0 0 0 100vmax #0005;display:none}
-.popup strong{display:block;background:#eee;color:#8b0000;padding:3px;margin:-5px -3px 12px;font-size:13px}
-.popup p{font-size:13px;line-height:1.5}
-.popup button{background:#ddd;color:#111;border:2px outset white;padding:5px 24px;margin-top:8px}
-#done{background:#050505;flex-direction:column;text-align:center}
-#done h1{color:#f22;font-size:clamp(34px,9vw,68px);text-shadow:0 0 18px red;margin:0 0 12px}
-#done p{color:#ddd;line-height:1.6}
-.small{font:12px Arial,sans-serif;color:#aaa;position:fixed;bottom:12px;left:12px;right:12px;text-align:center}
-.controls{position:fixed;z-index:10;top:12px;right:12px}
-.controls button{background:#151515;color:#eee;border:1px solid #888;padding:8px 12px}
-#start{background:#111;color:#eee;border:1px solid #aaa;padding:13px 24px;margin-top:22px}
-@keyframes flicker{0%,100%{opacity:1}50%{opacity:.65}}
-.flicker{animation:flicker .14s steps(2) infinite}
+#terminal{background:radial-gradient(ellipse at center,#06130b,#010302 72%);align-items:stretch;justify-content:stretch}
+.frame{position:relative;width:100%;height:100%;border:1px solid rgba(66,255,131,.7);padding:clamp(15px,4vw,34px);box-shadow:inset 0 0 55px #00ff2420,0 0 24px #00ff2430;overflow:hidden}
+.head{display:flex;justify-content:space-between;gap:12px;color:#9dffc0;font-size:clamp(11px,2.8vw,15px);text-shadow:0 0 9px var(--green)}
+.brand{text-align:center;margin:7vh 0 4vh}
+.brand h1{font:900 clamp(36px,10vw,76px)/1 Arial,sans-serif;letter-spacing:.12em;color:var(--red);text-shadow:0 0 7px red,0 0 28px #f00;animation:glitch 2.8s infinite}
+.brand p{font-size:clamp(12px,3vw,20px);letter-spacing:.12em;color:#eee}
+.alert{text-align:center;color:#ff6262;font-size:clamp(13px,3.5vw,20px);font-weight:bold;animation:pulse 1.1s infinite}
+.log{height:35vh;min-height:190px;overflow:hidden;margin-top:4vh;color:var(--green);font-size:clamp(12px,3.3vw,19px);line-height:1.65;text-shadow:0 0 8px #00ff62}
+.log div{animation:linein .2s ease-out}
+.progress{height:13px;border:1px solid var(--green);padding:2px;margin-top:2vh;box-shadow:0 0 14px #00ff6370}
+.progress i{display:block;height:100%;width:0;background:var(--green);box-shadow:0 0 14px var(--green);transition:width .3s}
+.status{margin-top:13px;color:#5dff9c;font-size:clamp(13px,3.4vw,20px)}
+.corner{position:absolute;color:#63ff9b;font-size:11px;opacity:.65}
+.c1{top:8px;left:8px}.c2{top:8px;right:8px}.c3{bottom:8px;left:8px}.c4{bottom:8px;right:8px}
+#noticed{background:#000;flex-direction:column;text-align:center}
+.eye{font-size:clamp(100px,28vw,210px);color:#eee;text-shadow:0 0 18px white,0 0 55px #f00;animation:eye 2.5s ease-in-out infinite}
+.noticeText{font:900 clamp(32px,9vw,70px)/1 Arial,sans-serif;letter-spacing:.05em;color:white;text-shadow:0 0 16px red;animation:shake .13s infinite}
+.noticeSub{margin-top:22px;color:#ff4444;font-size:clamp(12px,3vw,17px);letter-spacing:.2em}
+#blue{background:#0000a8;padding:14px}
+.dos{width:min(850px,96vw);border:3px double #eee;background:#0000a8;padding:7px;box-shadow:0 0 0 2px #555,0 0 35px #000}
+.dosbar{background:#bdbdbd;color:#000080;font-weight:bold;text-align:center;padding:5px;font-size:13px}
+.dosbody{padding:clamp(12px,4vw,28px);font-size:clamp(12px,3vw,17px);line-height:1.65;color:#fff;min-height:250px}
+.dosbody .red{color:#ffb0b0;animation:pulse .8s infinite}
+.dosprogress{height:15px;border:2px inset #ddd;margin:14px 0;background:#00005b}
+.dosprogress i{display:block;height:100%;width:0;background:#ddd;transition:width .3s}
+.dosfoot{display:flex;justify-content:space-between;gap:8px;color:#ddd;font-size:11px;padding:5px}
+.popup{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(350px,86vw);background:#b40000;border:3px ridge #eee;padding:7px 12px 14px;text-align:center;box-shadow:0 0 0 100vmax #0008,0 0 30px red;animation:pop .25s}
+.popup strong{display:block;background:#eee;color:#8c0000;padding:5px;margin:0 -5px 13px;font: bold 13px Arial}
+.popup p{font:14px/1.5 Arial;color:white}
+.popup button{background:#ddd;color:#111;border:2px outset white;padding:7px 27px}
+#red{background:#210000;flex-direction:column;text-align:center}
+.redFlash{position:absolute;inset:0;background:repeating-linear-gradient(135deg,#3b0000 0 12px,#190000 12px 24px);opacity:.55;animation:flash .5s steps(2) infinite}
+.skull{position:relative;font-size:clamp(100px,28vw,220px);color:#fff;text-shadow:0 0 18px red;animation:float 2s ease-in-out infinite}
+.redTitle{position:relative;font:900 clamp(30px,8vw,64px) Arial;color:#ff2929;text-shadow:0 0 22px red;animation:glitch 1.3s infinite}
+.redInfo{position:relative;color:#fff;font-size:clamp(12px,3vw,17px);line-height:1.7;margin:18px}
+#end{background:#030303;flex-direction:column;text-align:center}
+#end h2{font:900 clamp(38px,10vw,78px) Arial;color:#f22;text-shadow:0 0 22px red;margin:0}
+#end p{color:#ddd;font-size:14px;line-height:1.6}
+.exit{position:fixed;z-index:30;right:9px;top:9px;background:#111a;color:#ddd;border:1px solid #777;padding:7px 10px;font:12px Arial}
+.safe{position:fixed;z-index:30;bottom:7px;left:8px;right:8px;text-align:center;color:#aaa;font:10px Arial;text-shadow:0 1px 3px black}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes glitch{0%,92%,100%{transform:translate(0)}93%{transform:translate(-3px,1px)}95%{transform:translate(3px,-1px)}97%{transform:translate(-2px,0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}50%{transform:translateX(2px)}}
+@keyframes eye{50%{transform:scale(1.08);filter:brightness(1.6)}}
+@keyframes linein{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.75);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes flash{50%{opacity:.2}}
+@keyframes float{50%{transform:translateY(-12px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="controls"><button id="exit" type="button">Вийти ×</button></div>
-<section id="intro" class="scene active">
- <div style="text-align:center">
-  <div style="font-size:14px;color:#aaa;letter-spacing:.18em">GHOST PRESENTS</div>
-  <h1 style="font:800 clamp(34px,9vw,64px) Arial;color:#eee;letter-spacing:.08em">SYSTEM ALERT</h1>
-  <div style="color:#aaa;font:14px Arial">Ретро-симуляція системного попередження</div>
-  <button id="start">ПОЧАТИ ДЕМОНСТРАЦІЮ</button>
-  <div class="small">Демонстрація. Не сканує пристрій, не збирає дані та не змінює файли.</div>
- </div>
+<button class="exit" id="exit" type="button">ВИЙТИ ×</button>
+<section id="terminal" class="scene active">
+ <main class="frame">
+  <span class="corner c1">GHOST / CORE</span><span class="corner c2">BUILD 0.9.7</span>
+  <span class="corner c3">VISUAL SIMULATION</span><span class="corner c4">SAFE MODE</span>
+  <div class="head"><span>GHOST://SYSTEM</span><span id="clock">00:00:00</span></div>
+  <div class="brand"><h1>GHOST</h1><p>СИСТЕМНЕ ПОПЕРЕДЖЕННЯ</p></div>
+  <div class="alert">⚠ НЕВІДОМИЙ ПРОЦЕС ВИЯВЛЕНО ⚠</div>
+  <div class="log" id="log"></div>
+  <div class="progress"><i id="fill"></i></div>
+  <div class="status" id="status">СТАН: ІНІЦІАЛІЗАЦІЯ...</div>
+ </main>
 </section>
-<section id="errors" class="scene">
- <div class="errlog" id="errlog"></div>
- <div class="notice" id="notice"><div class="eye">◉</div><div class="noticed">ВАС ЗАМЕТИЛИ</div></div>
+<section id="noticed" class="scene">
+ <div class="eye">◉</div>
+ <div class="noticeText">ВАС ЗАМЕТИЛИ</div>
+ <div class="noticeSub">CONNECTION TRACE // VISUAL EFFECT</div>
 </section>
 <section id="blue" class="scene">
- <div class="dosbox">
-  <div class="dos-title">System Security — Warning</div>
-  <div class="dos-body">
-   Увага! Це демонстраційне системне повідомлення.<br>
-   На екрані відтворюється ретро-ефект помилки Windows.<br><br>
-   Перевірка стану системи: <span id="percent">0</span>%<br>
-   <div class="progress"><i id="fill"></i></div>
-   <div class="dos-prompt" id="dosline">Ініціалізація демонстрації...</div>
+ <div class="dos">
+  <div class="dosbar">SYSTEM MESSAGE — SECURITY CENTER</div>
+  <div class="dosbody">
+   <div class="red">КРИТИЧНЕ ПОПЕРЕДЖЕННЯ [DEMO]</div>
+   <p>Відтворення системної діагностики...</p>
+   <p id="dosline">Завантаження демонстраційних модулів</p>
+   <div class="dosprogress"><i id="dosfill"></i></div>
+   <p>Стан сценарію: <span id="dospercent">0</span>%</p>
+   <p>Це візуальна симуляція. Реальна система не перевіряється.</p>
   </div>
-  <div class="dos-foot"><span>GHOST / VISUAL MODE</span><span>ESC — EXIT</span></div>
+  <div class="dosfoot"><span>GHOST VISUAL MODE</span><span>ESC / EXIT</span></div>
  </div>
  <div class="popup" id="popup">
-  <strong>СИСТЕМНЕ ПОПЕРЕДЖЕННЯ</strong>
-  <p>Виявлено незвичну активність.<br>Це лише візуальний ефект.<br>Ваші файли не зачеплені.</p>
-  <button id="ok" type="button">Зрозуміло</button>
+  <strong>УВАГА — SYSTEM ALERT</strong>
+  <p>Виявлено незвичну активність.<br>Це демонстраційний екран.<br>Ваші файли не змінюються.</p>
+  <button id="ok">ЗАКРИТИ</button>
  </div>
 </section>
-<section id="done" class="scene">
- <h1>GHOST</h1>
- <p>ДЕМОНСТРАЦІЮ ЗАВЕРШЕНО<br>Жодних змін у пристрої не виконано.</p>
- <button id="again">ЗАПУСТИТИ ЩЕ РАЗ</button>
+<section id="red" class="scene">
+ <div class="redFlash"></div><div class="skull">☠</div>
+ <div class="redTitle">GHOST PROTOCOL</div>
+ <div class="redInfo">SYSTEM ALERT // VISUAL MODE<br>ДЕМОНСТРАЦІЮ ЗАВЕРШЕНО</div>
 </section>
+<section id="end" class="scene">
+ <h2>GHOST</h2><p>СЦЕНАРІЙ ЗАВЕРШЕНО<br>Це була лише браузерна анімація.</p>
+</section>
+<div class="safe">ДЕМО: не сканує пристрій, не збирає дані та не змінює файли.</div>
 <script>
 const $=id=>document.getElementById(id);
-const scenes=['intro','errors','blue','done'];
+const scenes=['terminal','noticed','blue','red','end'];
+let timers=[],stopped=false;
+function later(fn,ms){timers.push(setTimeout(()=>{if(!stopped)fn()},ms))}
 function show(id){scenes.forEach(s=>$(s).classList.toggle('active',s===id))}
-let timers=[];
-function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t)}
-function clearTimers(){timers.forEach(clearTimeout);timers=[]}
-function reset(){clearTimers();$('errlog').textContent='';$('notice').style.opacity=0;$('fill').style.width='0%';$('percent').textContent='0';$('dosline').textContent='Ініціалізація демонстрації...';$('popup').style.display='none';show('intro')}
-const errors=[
-'Windows diagnostic module [SIMULATION]...\\n',
-'Error: 0x03527737\\n',
-'Error: 0x02666712\\n',
-'Error: 0x02897593\\n',
-'Error: 0x01444781\\n',
-'Error: 0x0150974\\n',
-'Checking visual effects... OK\\n',
-'No files accessed. Demo mode active.\\n'
+function clock(){ $('clock').textContent=new Date().toLocaleTimeString('uk-UA'); }
+clock();setInterval(clock,1000);
+const lines=[
+' [BOOT] Ініціалізація GHOST CORE...',
+' [OK] Завантаження графічного інтерфейсу',
+' [WARN] Невідомий процес виявлено',
+' [SCAN] Імітація перевірки системи...',
+' [SCAN] Імітація перевірки пам’яті...',
+' [TRACE] Аналіз демонстраційного сигналу...',
+' [WARN] Підозрілий шаблон активності',
+' [SAFE] Реальні файли не відкриваються',
+' [SAFE] Мережеві запити не виконуються',
+' [CORE] Підготовка системного повідомлення...',
+' [DONE] Візуальний сценарій завантажено.'
 ];
-function run(){
- clearTimers();show('errors');
- let i=0;
- function add(){if(i<errors.length){$('errlog').textContent+=errors[i++];later(add,260)}else{
-  $('notice').style.opacity=1;
-  later(()=>{show('blue');runBlue()},2600);
- }}
- add();
+let n=0;
+function typeLine(){
+ if(n<lines.length){
+  const d=document.createElement('div');d.textContent='>'+lines[n++];$('log').appendChild(d);
+  $('fill').style.width=(n/lines.length*100)+'%';
+  $('status').textContent='СТАН: '+Math.round(n/lines.length*100)+'%';
+  later(typeLine,620);
+ }else{
+  $('status').textContent='СТАН: ПОПЕРЕДЖЕННЯ';
+  later(()=>{show('noticed');later(startBlue,3100)},1300);
+ }
 }
-function runBlue(){
- const steps=['Підготовка вікна...','Перевірка демонстраційних модулів...','Відтворення системного попередження...','Завершення візуального сценарію...'];
+function startBlue(){
+ show('blue');
+ const steps=['Ініціалізація інтерфейсу...','Перевірка демонстраційного сценарію...','Завантаження візуальних ефектів...','Підготовка фінального екрану...'];
  let p=0;
  function step(){
-  p+=25;$('percent').textContent=p;$('fill').style.width=p+'%';$('dosline').textContent=steps[Math.min(p/25-1,3)];
+  p+=25;$('dospercent').textContent=p;$('dosfill').style.width=p+'%';$('dosline').textContent=steps[p/25-1];
   if(p===50)later(()=>$('popup').style.display='block',250);
-  if(p<100)later(step,850);else later(()=>{show('done')},1700);
+  if(p<100)later(step,850);else later(()=>{show('red');later(()=>show('end'),4200)},1200);
  }
  step();
 }
-$('start').addEventListener('click',run);
-$('again').addEventListener('click',run);
 $('ok').addEventListener('click',()=>$('popup').style.display='none');
-$('exit').addEventListener('click',reset);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')reset()});
+function stop(){stopped=true;timers.forEach(clearTimeout);show('end');$('end').querySelector('p').textContent='Симуляцію зупинено. Жодних змін у пристрої не виконано.';}
+$('exit').addEventListener('click',stop);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+later(typeLine,650);
 </script>
 </body>
 </html>
