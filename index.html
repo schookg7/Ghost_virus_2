@@ -1,699 +1,185 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="uk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#050505">
-    <title>GHOST // SYSTEM ALERT</title>
-
-    <style>
-        :root {
-            --red: #ff2020;
-            --dark-red: #650000;
-            --blue: #0000a8;
-            --green: #54ff91;
-            --white: #f4f4f4;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        html,
-        body {
-            width: 100%;
-            height: 100%;
-            margin: 0;
-            overflow: hidden;
-            background: #000;
-            color: var(--white);
-            font-family: Consolas, "Courier New", monospace;
-        }
-
-        body::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            z-index: 50;
-            pointer-events: none;
-            opacity: 0.5;
-            background: repeating-linear-gradient(
-                to bottom,
-                transparent 0px,
-                transparent 2px,
-                rgba(0, 0, 0, 0.35) 3px,
-                rgba(0, 0, 0, 0.35) 4px
-            );
-        }
-
-        body::after {
-            content: "";
-            position: fixed;
-            inset: 0;
-            z-index: 49;
-            pointer-events: none;
-            background: radial-gradient(
-                ellipse at center,
-                transparent 40%,
-                rgba(0, 0, 0, 0.75) 100%
-            );
-        }
-
-        .scene {
-            position: fixed;
-            inset: 0;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            padding: 16px;
-        }
-
-        .scene.active {
-            display: flex;
-        }
-
-        /* FIRST SCENE: TERMINAL */
-        #terminal {
-            justify-content: flex-start;
-            align-items: flex-start;
-            padding: 6vh 5vw;
-            background: radial-gradient(
-                ellipse at center,
-                #071009 0%,
-                #020302 65%,
-                #000 100%
-            );
-        }
-
-        .terminal-window {
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            border: 1px solid rgba(84, 255, 145, 0.6);
-            padding: 18px;
-            box-shadow:
-                0 0 25px rgba(84, 255, 145, 0.15),
-                inset 0 0 35px rgba(84, 255, 145, 0.05);
-        }
-
-        .terminal-header {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            color: #aaffc4;
-            font-size: clamp(11px, 2.8vw, 15px);
-            text-shadow: 0 0 8px var(--green);
-        }
-
-        .terminal-title {
-            margin: 8vh 0 5vh;
-            text-align: center;
-        }
-
-        .terminal-title h1 {
-            margin: 0;
-            color: var(--red);
-            font: 900 clamp(38px, 10vw, 76px) Arial, sans-serif;
-            letter-spacing: 0.12em;
-            text-shadow:
-                0 0 8px red,
-                0 0 25px rgba(255, 0, 0, 0.8);
-            animation: glitch 2.5s infinite;
-        }
-
-        .terminal-title p {
-            color: #eee;
-            font-size: clamp(12px, 3vw, 19px);
-            letter-spacing: 0.12em;
-        }
-
-        .terminal-warning {
-            color: #ff5555;
-            text-align: center;
-            font-size: clamp(12px, 3.2vw, 18px);
-            animation: blink 1s steps(2) infinite;
-        }
-
-        .terminal-output {
-            height: 37vh;
-            min-height: 190px;
-            overflow: hidden;
-            margin-top: 4vh;
-            color: var(--green);
-            font-size: clamp(12px, 3vw, 18px);
-            line-height: 1.65;
-            text-shadow: 0 0 8px rgba(84, 255, 145, 0.7);
-        }
-
-        .terminal-output div {
-            animation: lineAppear 0.2s ease-out;
-        }
-
-        .terminal-progress {
-            height: 14px;
-            margin-top: 18px;
-            border: 1px solid var(--green);
-            padding: 2px;
-            box-shadow: 0 0 12px rgba(84, 255, 145, 0.5);
-        }
-
-        .terminal-progress-fill {
-            width: 0%;
-            height: 100%;
-            background: var(--green);
-            box-shadow: 0 0 12px var(--green);
-            transition: width 0.35s ease;
-        }
-
-        .terminal-status {
-            margin-top: 13px;
-            color: var(--green);
-            font-size: clamp(13px, 3.5vw, 20px);
-        }
-
-        /* SECOND SCENE: EYE AND MESSAGE */
-        #noticed {
-            flex-direction: column;
-            text-align: center;
-            background: #020202;
-        }
-
-        .eye-frame {
-            display: grid;
-            width: min(55vw, 260px);
-            aspect-ratio: 1;
-            place-items: center;
-            border: 2px solid #eee;
-            border-radius: 50%;
-            box-shadow:
-                0 0 25px rgba(255, 255, 255, 0.6),
-                0 0 75px rgba(255, 0, 0, 0.25);
-            animation: eyePulse 2.2s ease-in-out infinite;
-        }
-
-        .eye-symbol {
-            color: white;
-            font: clamp(100px, 27vw, 190px)/1 Arial, sans-serif;
-            text-shadow: 0 0 25px white, 0 0 45px red;
-        }
-
-        .noticed-title {
-            margin-top: 28px;
-            color: white;
-            font: 900 clamp(30px, 8vw, 68px)/1.1 Arial, sans-serif;
-            text-shadow: 0 0 16px red;
-            animation: glitch 1.6s infinite;
-        }
-
-        .noticed-subtitle {
-            margin-top: 18px;
-            color: #ff5555;
-            font-size: clamp(10px, 2.5vw, 15px);
-            letter-spacing: 0.2em;
-        }
-
-        /* THIRD SCENE: RETRO BLUE SYSTEM WINDOW */
-        #blue-screen {
-            background: var(--blue);
-            padding: 12px;
-        }
-
-        .blue-window {
-            width: min(820px, 96vw);
-            border: 3px double white;
-            padding: 7px;
-            background: var(--blue);
-            box-shadow: 0 0 0 2px #555, 0 0 45px #000;
-        }
-
-        .blue-titlebar {
-            padding: 6px;
-            background: #c8c8c8;
-            color: #000080;
-            text-align: center;
-            font: bold 13px Arial, sans-serif;
-        }
-
-        .blue-content {
-            min-height: 270px;
-            padding: clamp(12px, 4vw, 28px);
-            color: white;
-            font-size: clamp(12px, 3vw, 17px);
-            line-height: 1.65;
-        }
-
-        .blue-content .critical {
-            color: #ffbaba;
-            font-weight: bold;
-            animation: blink 0.8s steps(2) infinite;
-        }
-
-        .blue-progress {
-            height: 16px;
-            margin: 18px 0;
-            border: 2px inset #ddd;
-            background: #00005b;
-        }
-
-        .blue-progress-fill {
-            width: 0%;
-            height: 100%;
-            background: #ddd;
-            transition: width 0.3s;
-        }
-
-        .blue-footer {
-            display: flex;
-            justify-content: space-between;
-            gap: 8px;
-            padding: 5px;
-            color: #ddd;
-            font-size: 11px;
-        }
-
-        /* FOURTH SCENE: RED WARNING */
-        #red-alert {
-            background: #090000;
-        }
-
-        .red-background {
-            position: absolute;
-            inset: -50%;
-            opacity: 0.65;
-            background: repeating-linear-gradient(
-                135deg,
-                #350000 0px,
-                #350000 16px,
-                #090000 16px,
-                #090000 32px
-            );
-            animation: backgroundMove 8s linear infinite;
-        }
-
-        .red-window {
-            position: relative;
-            width: min(90vw, 620px);
-            padding: 9px;
-            border: 3px ridge white;
-            background: #9b0000;
-            text-align: center;
-            box-shadow:
-                0 0 35px red,
-                0 0 0 100vmax rgba(0, 0, 0, 0.65);
-            animation: windowAppear 0.35s ease-out;
-        }
-
-        .red-titlebar {
-            padding: 8px;
-            background: #eee;
-            color: #870000;
-            font: bold 14px Arial, sans-serif;
-        }
-
-        .red-warning-icon {
-            margin: 20px 0 8px;
-            color: white;
-            font: 900 clamp(70px, 18vw, 125px)/1 Arial, sans-serif;
-            text-shadow: 0 0 25px white;
-        }
-
-        .red-heading {
-            color: white;
-            font: 900 clamp(26px, 7vw, 50px)/1.1 Arial, sans-serif;
-            text-shadow: 0 0 15px #ffbaba;
-        }
-
-        .red-description {
-            margin: 18px 8px 22px;
-            color: white;
-            font: bold clamp(12px, 3vw, 17px)/1.6 Arial, sans-serif;
-        }
-
-        .red-label {
-            display: inline-block;
-            padding: 8px 14px;
-            border: 1px solid white;
-            font: bold 11px Arial, sans-serif;
-            letter-spacing: 0.12em;
-        }
-
-        /* FINAL SCENE */
-        #final-screen {
-            flex-direction: column;
-            background: #020202;
-            text-align: center;
-        }
-
-        .final-logo {
-            color: var(--red);
-            font: 900 clamp(45px, 12vw, 90px) Arial, sans-serif;
-            letter-spacing: 0.1em;
-            text-shadow: 0 0 28px red;
-        }
-
-        .final-message {
-            margin-top: 20px;
-            color: white;
-            font-size: clamp(11px, 3vw, 16px);
-            letter-spacing: 0.18em;
-        }
-
-        .final-note {
-            margin-top: 38px;
-            color: #777;
-            font: 11px Arial, sans-serif;
-        }
-
-        .exit-button {
-            position: fixed;
-            z-index: 80;
-            top: 10px;
-            right: 10px;
-            padding: 8px 11px;
-            border: 1px solid #777;
-            background: rgba(17, 17, 17, 0.8);
-            color: #ddd;
-            font: 12px Arial, sans-serif;
-        }
-
-        @keyframes blink {
-            50% { opacity: 0.2; }
-        }
-
-        @keyframes glitch {
-            0%, 90%, 100% { transform: translate(0); }
-            92% { transform: translate(-4px, 2px); }
-            94% { transform: translate(4px, -2px); }
-            96% { transform: translate(-2px, 0); }
-        }
-
-        @keyframes eyePulse {
-            50% {
-                transform: scale(1.07);
-                box-shadow: 0 0 45px #fff9, 0 0 100px #f008;
-            }
-        }
-
-        @keyframes lineAppear {
-            from { opacity: 0; transform: translateX(-10px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-
-        @keyframes backgroundMove {
-            to { transform: translate(80px, 80px); }
-        }
-
-        @keyframes windowAppear {
-            from { opacity: 0; transform: scale(0.85); }
-            to { opacity: 1; transform: scale(1); }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
-                animation: none !important;
-                transition: none !important;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#050008">
+<title>GHOST // visual simulation</title>
+<style>
+:root{--red:#ff173d;--cyan:#00f6ff;--green:#52ff78;--violet:#b000ff;--bg:#030208}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020106;color:#fff;font-family:Consolas,Monaco,monospace}
+body{cursor:crosshair}
+#stage{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#21051c 0%,#09030d 44%,#010105 100%)}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#matrix{opacity:.45;mix-blend-mode:screen}
+#noise{opacity:.12;mix-blend-mode:screen}
+.scanlines,.vignette,.grain{position:absolute;inset:0;pointer-events:none}
+.scanlines{z-index:80;background:repeating-linear-gradient(to bottom,transparent 0px,rgba(255,255,255,.045) 1px,transparent 2px,transparent 4px);animation:scanmove 7s linear infinite}
+.vignette{z-index:81;background:radial-gradient(ellipse,transparent 38%,rgba(0,0,0,.5) 100%)}
+.grain{z-index:82;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");animation:grain .18s steps(2) infinite}
+@keyframes scanmove{to{transform:translateY(8px)}}@keyframes grain{0%{transform:translate(0)}25%{transform:translate(2%,-1%)}50%{transform:translate(-1%,2%)}75%{transform:translate(1%,1%)}}
+#flash{position:absolute;inset:0;z-index:75;background:#fff;opacity:0;pointer-events:none}
+#flash.hit{animation:flash .22s steps(2) 1}@keyframes flash{0%{opacity:0}35%{opacity:.9}100%{opacity:0}}
+.scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transform:scale(1.08);transition:opacity .65s,transform .8s,visibility .65s;padding:22px}
+.scene.active{opacity:1;visibility:visible;transform:scale(1)}
+.scene.out{opacity:0;transform:scale(.82) rotateX(8deg);filter:blur(8px)}
+#intro{flex-direction:column;text-align:center;gap:16px}
+.kicker{color:var(--cyan);font-size:clamp(10px,2vw,14px);letter-spacing:.65em;text-shadow:0 0 14px var(--cyan);animation:flicker 2s infinite}
+.big{font-size:clamp(38px,10vw,112px);font-weight:900;letter-spacing:.08em;line-height:.95;color:#fff;text-shadow:3px 0 var(--red),-3px 0 var(--cyan),0 0 35px var(--red);animation:glitchTitle 2.2s infinite}
+.sub{font-size:clamp(10px,2.5vw,16px);color:#ffb6c2;letter-spacing:.28em;animation:pulse 1.4s infinite}
+@keyframes glitchTitle{0%,88%,100%{transform:translate(0);clip-path:inset(0)}89%{transform:translate(-5px,2px);clip-path:inset(20% 0 55%)}91%{transform:translate(5px,-2px);clip-path:inset(65% 0 8%)}93%{transform:translate(-2px,0);clip-path:inset(40% 0 35%)}}
+@keyframes flicker{0%,94%,96%,100%{opacity:1}95%{opacity:.2}}@keyframes pulse{50%{opacity:.35;text-shadow:0 0 22px var(--red)}}
+#eyeScene{background:radial-gradient(ellipse,#250018 0%,#08010d 56%,#000 100%)}
+.eye-wrap{position:relative;width:min(74vw,620px);height:min(45vw,360px);display:grid;place-items:center;filter:drop-shadow(0 0 28px #ff003c)}
+.eye{width:100%;height:100%;border-radius:70% 8% 70% 8%/70% 8% 70% 8%;transform:rotate(45deg);background:linear-gradient(145deg,#f8d7df,#6d5367 35%,#08030a 65%);border:5px solid #ff3158;box-shadow:inset 0 0 55px #000,0 0 40px #ff003c;overflow:hidden;animation:eyeOpen 1.4s cubic-bezier(.2,.8,.2,1) both,eyeBeat 2.4s 1.4s infinite}
+.eye:before{content:"";position:absolute;inset:12%;border-radius:50%;background:radial-gradient(circle,#ffdcde 0 9%,#ef274d 10% 18%,#4d071d 19% 42%,#09020a 70%);box-shadow:0 0 30px #ff1c4c}
+.pupil{position:absolute;width:19%;height:48%;border-radius:50%;background:radial-gradient(ellipse,#000 0 48%,#ff183c 52% 60%,#070009 65%);left:40%;top:26%;z-index:2;animation:pupil 4s ease-in-out infinite}
+.eye-label{position:absolute;bottom:8%;font-size:clamp(10px,2.5vw,18px);letter-spacing:.5em;color:#ff3158;text-shadow:0 0 15px red;animation:flicker .4s infinite}
+@keyframes eyeOpen{from{transform:rotate(45deg) scaleY(.02)}to{transform:rotate(45deg) scaleY(1)}}@keyframes eyeBeat{0%,100%{filter:brightness(1)}50%{filter:brightness(1.5)}}@keyframes pupil{0%,100%{transform:translate(0,0)}25%{transform:translate(35px,-9px)}50%{transform:translate(-28px,8px)}75%{transform:translate(12px,15px)}}
+#terminalScene{align-items:flex-start;justify-content:flex-start;padding:7vh 7vw}
+.terminal{width:min(900px,100%);height:min(78vh,650px);border:1px solid #20ff65;background:rgba(0,8,5,.82);box-shadow:0 0 30px #00ff5544,inset 0 0 35px #00ff5514;padding:22px;position:relative;overflow:hidden}
+.terminal:before{content:"GHOST SHELL // SECURE CHANNEL";display:block;color:#6cff91;border-bottom:1px solid #20ff6555;padding-bottom:12px;margin-bottom:14px;font-size:12px;letter-spacing:.2em}
+#log{white-space:pre-wrap;color:#71ff91;font-size:clamp(11px,2.1vw,16px);line-height:1.65;text-shadow:0 0 9px #00ff68}
+.cursor{display:inline-block;width:9px;height:1em;background:#7dff9a;vertical-align:middle;animation:blink .65s steps(2) infinite}@keyframes blink{50%{opacity:0}}
+.progress{position:absolute;bottom:25px;left:22px;right:22px;height:5px;background:#123c23}.progress i{display:block;height:100%;width:0;background:#53ff82;box-shadow:0 0 15px #53ff82;animation:load 9s linear forwards}@keyframes load{to{width:100%}}
+#popups{position:absolute;inset:0;pointer-events:none;z-index:35}
+.popup{position:absolute;width:min(270px,68vw);background:#d6d6d6;color:#111;border:2px solid white;box-shadow:5px 6px 0 #000,0 0 25px #ff003c88;font:12px Arial;padding:0 0 12px;animation:pop .35s cubic-bezier(.1,1.5,.4,1) both}
+.popup b{display:block;background:#090d49;color:#fff;padding:7px;font-size:12px}.popup p{padding:0 10px;margin:12px 0}.popup span{display:block;text-align:center;background:#bbb;border:1px solid #555;width:55px;margin:auto;padding:4px}
+@keyframes pop{from{transform:scale(.1) rotate(12deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+#alertScene{background:radial-gradient(circle,#5b0010,#120008 55%,#000);text-align:center;flex-direction:column;gap:20px}
+.warning{font-size:clamp(55px,15vw,150px);color:#ff153e;text-shadow:0 0 12px red,0 0 50px red;animation:warning 1s infinite}
+@keyframes warning{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.12);filter:brightness(2)}}
+.alert-title{font-size:clamp(22px,5vw,48px);letter-spacing:.18em;color:#fff;animation:shake .12s infinite}
+.alert-line{color:#ff8297;letter-spacing:.25em;font-size:clamp(10px,2vw,15px)}
+@keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}}
+#maskScene{background:radial-gradient(ellipse,#260018,#020005 70%);flex-direction:column;gap:20px}
+.mask{position:relative;width:min(55vw,330px);height:min(65vw,390px);background:linear-gradient(145deg,#17121c,#030205 60%);clip-path:polygon(50% 0,88% 17%,100% 55%,75% 100%,25% 100%,0 55%,12% 17%);filter:drop-shadow(0 0 25px #ff003c);animation:maskFloat 3s ease-in-out infinite,maskReveal 2s steps(8) both}
+.mask:before,.mask:after{content:"";position:absolute;top:37%;width:22%;height:8%;background:#ff174b;box-shadow:0 0 22px #ff174b,0 0 55px #ff174b;transform:skewY(-12deg);animation:eyesBlink 4s infinite}
+.mask:before{left:19%}.mask:after{right:19%;transform:skewY(12deg)}
+.mask-mouth{position:absolute;left:37%;top:66%;width:26%;height:5%;border-top:3px solid #ff174b;box-shadow:0 -5px 20px #ff174b}
+@keyframes maskFloat{50%{transform:translateY(-18px) rotate(2deg)}}@keyframes maskReveal{from{opacity:0;filter:blur(20px)}to{opacity:1;filter:blur(0)}}@keyframes eyesBlink{0%,90%,100%{opacity:1}92%,95%{opacity:.05}}
+#blueScene{background:#061a86;align-items:center;justify-content:center}
+.bluebox{width:min(780px,92vw);background:#c0c0c0;color:#111;border:3px outset #fff;padding:5px;font:14px Arial;box-shadow:0 0 50px #001aff}
+.bluebar{background:#000080;color:#fff;padding:7px;font-weight:bold}
+.bluebody{padding:24px;display:flex;gap:20px;align-items:center;min-height:180px}
+.blueicon{font-size:45px;color:#000080}.bluebody p{line-height:1.5}
+.bluefoot{text-align:right;padding:8px}.bluefoot span{display:inline-block;border:2px outset white;padding:5px 24px;background:#c0c0c0}
+#finalScene{background:#000;flex-direction:column;gap:14px;text-align:center}
+.final-word{font-size:clamp(65px,19vw,190px);font-weight:1000;letter-spacing:.12em;color:#fff;text-shadow:5px 0 var(--red),-5px 0 var(--cyan),0 0 45px #ff003c;animation:finalGlitch 3s infinite}
+.final-sub{color:#ff234e;letter-spacing:.55em;font-size:clamp(10px,2.5vw,17px);animation:pulse 1s infinite}
+.final-ring{width:min(65vw,430px);height:min(65vw,430px);border:1px solid #ff174d;border-radius:50%;position:absolute;animation:ring 7s linear infinite;box-shadow:0 0 30px #ff174d44}
+.final-ring:before,.final-ring:after{content:"";position:absolute;inset:12%;border:1px dashed #ff174d;border-radius:50%;animation:ring 12s linear infinite reverse}
+.final-ring:after{inset:27%;border-style:solid;opacity:.45}
+@keyframes ring{to{transform:rotate(360deg)}}@keyframes finalGlitch{0%,92%,100%{transform:translate(0)}93%{transform:translate(8px,-4px);filter:hue-rotate(90deg)}95%{transform:translate(-7px,3px)}97%{transform:translate(2px,0)}}
+#status{position:absolute;z-index:100;top:12px;left:14px;color:#ff4968;font-size:10px;letter-spacing:.2em;opacity:.7}
+#exit{position:absolute;z-index:110;right:12px;top:10px;border:1px solid #ffffff44;background:#080008aa;color:#fff;padding:8px 11px;font:11px monospace;letter-spacing:.12em}
+#exit:active{background:#ff174d}
+#corner{position:absolute;z-index:90;bottom:12px;left:14px;color:#fff6;font-size:9px;letter-spacing:.18em}
+@media(max-width:600px){.terminal{padding:14px}.terminal:before{font-size:9px}.progress{left:14px;right:14px;bottom:15px}.bluebody{padding:13px}.eye-wrap{width:80vw;height:48vw}.popup{font-size:10px}}
+</style>
 </head>
-
 <body>
-    <button class="exit-button" id="exitButton" type="button">
-        ВИЙТИ ×
-    </button>
+<div id="stage">
+<canvas id="matrix"></canvas><canvas id="noise"></canvas>
+<div class="scanlines"></div><div class="grain"></div><div class="vignette"></div><div id="flash"></div>
+<div id="status">SIGNAL: UNKNOWN // SESSION 0x00</div>
+<button id="exit" type="button">ВИЙТИ [ESC]</button>
+<div id="corner">VISUAL SIMULATION // NO DEVICE ACCESS</div>
 
-    <section id="terminal" class="scene active">
-        <main class="terminal-window">
-            <header class="terminal-header">
-                <span>GHOST://SYSTEM</span>
-                <span id="clock">00:00:00</span>
-            </header>
+<section class="scene active" id="intro">
+<div class="kicker">INCOMING TRANSMISSION</div>
+<div class="big" data-text="GHOST">GHOST</div>
+<div class="sub">ТЕБЕ НЕ МАЛО БУТИ ТУТ</div>
+<div style="color:#fff7;font-size:10px;letter-spacing:.3em;margin-top:35px">INITIALIZING VISUAL SEQUENCE</div>
+</section>
 
-            <div class="terminal-title">
-                <h1>GHOST</h1>
-                <p>СИСТЕМНЕ ПОПЕРЕДЖЕННЯ</p>
-            </div>
+<section class="scene" id="eyeScene">
+<div class="eye-wrap"><div class="eye"><div class="pupil"></div></div></div>
+<div class="eye-label">EYE CONTACT ESTABLISHED</div>
+</section>
 
-            <div class="terminal-warning">
-                ⚠ НЕВІДОМИЙ ПРОЦЕС ВИЯВЛЕНО ⚠
-            </div>
+<section class="scene" id="terminalScene">
+<div class="terminal"><div id="log"></div><span class="cursor"></span><div class="progress"><i></i></div></div>
+<div id="popups"></div>
+</section>
 
-            <div class="terminal-output" id="terminalOutput"></div>
+<section class="scene" id="alertScene">
+<div class="warning">⚠</div>
+<div class="alert-title">КРИТИЧНА ПОМИЛКА</div>
+<div class="alert-line">UNEXPECTED VISUAL ANOMALY DETECTED</div>
+<div class="alert-line">DO NOT CLOSE THE WINDOW</div>
+</section>
 
-            <div class="terminal-progress">
-                <div class="terminal-progress-fill" id="terminalProgress"></div>
-            </div>
+<section class="scene" id="maskScene">
+<div class="mask"><div class="mask-mouth"></div></div>
+<div class="alert-title">ВОНО ВЖЕ ТУТ</div>
+<div class="alert-line">SIGNAL IS GETTING CLOSER</div>
+</section>
 
-            <div class="terminal-status" id="terminalStatus">
-                СТАН: ІНІЦІАЛІЗАЦІЯ...
-            </div>
-        </main>
-    </section>
+<section class="scene" id="blueScene">
+<div class="bluebox"><div class="bluebar">SYSTEM MESSAGE</div><div class="bluebody"><div class="blueicon">ⓘ</div><p>Сталася невідома помилка візуального сценарію.<br><br>Система демонстрації намагається відновити з'єднання...</p></div><div class="bluefoot"><span>OK</span></div></div>
+</section>
 
-    <section id="noticed" class="scene">
-        <div class="eye-frame">
-            <div class="eye-symbol">◉</div>
-        </div>
-
-        <div class="noticed-title">ВАС ЗАМЕТИЛИ</div>
-
-        <div class="noticed-subtitle">
-            UNKNOWN SIGNAL // TRACE DETECTED
-        </div>
-    </section>
-
-    <section id="blue-screen" class="scene">
-        <div class="blue-window">
-            <div class="blue-titlebar">
-                SYSTEM ERROR — SECURITY CENTER
-            </div>
-
-            <div class="blue-content">
-                <p><strong>Виникла критична системна помилка.</strong></p>
-                <p>Виконується демонстраційна послідовність GHOST.</p>
-
-                <p class="critical" id="blueMessage">
-                    ПІДГОТОВКА СИСТЕМНОГО ПОВІДОМЛЕННЯ...
-                </p>
-
-                <div class="blue-progress">
-                    <div class="blue-progress-fill" id="blueProgress"></div>
-                </div>
-
-                <p>Код події: <span id="eventCode">0x00000000</span></p>
-                <p>
-                    Це візуальна симуляція. Справжні системні процеси
-                    не перевіряються.
-                </p>
-            </div>
-
-            <footer class="blue-footer">
-                <span>GHOST VISUAL MODE</span>
-                <span>DEMO BUILD 01</span>
-            </footer>
-        </div>
-    </section>
-
-    <section id="red-alert" class="scene">
-        <div class="red-background"></div>
-
-        <div class="red-window">
-            <div class="red-titlebar">
-                КРИТИЧНЕ ПОПЕРЕДЖЕННЯ СИСТЕМИ
-            </div>
-
-            <div class="red-warning-icon">⚠</div>
-
-            <div class="red-heading">
-                ДОСТУП<br>ВИЯВЛЕНО
-            </div>
-
-            <div class="red-description">
-                НЕВІДОМА АКТИВНІСТЬ<br>
-                GHOST PROTOCOL // VISUAL ALERT<br><br>
-                ЦЕ ДЕМОНСТРАЦІЙНИЙ ЕКРАН
-            </div>
-
-            <div class="red-label">SIMULATION ONLY</div>
-        </div>
-    </section>
-
-    <section id="final-screen" class="scene">
-        <div class="final-logo">GHOST</div>
-
-        <div class="final-message">
-            СИМУЛЯЦІЮ ЗАВЕРШЕНО
-        </div>
-
-        <div class="final-note">
-            Жодних змін у пристрої не виконано.
-        </div>
-    </section>
-
-    <script>
-        const get = (id) => document.getElementById(id);
-
-        const sceneIds = [
-            "terminal",
-            "noticed",
-            "blue-screen",
-            "red-alert",
-            "final-screen"
-        ];
-
-        let timers = [];
-        let stopped = false;
-        let currentLine = 0;
-
-        const terminalLines = [
-            ["[BOOT] GHOST visual interface loading...", "ok"],
-            ["[INFO] Initializing display modules...", "ok"],
-            ["[WARN] Unknown process signature detected", "bad"],
-            ["[TRACE] Simulating signal analysis...", ""],
-            ["[ERROR] Event 0x04A7F21C", "bad"],
-            ["[ERROR] Event 0x09C2D113", "bad"],
-            ["[SCAN] Simulated memory inspection...", ""],
-            ["[SCAN] Simulated network inspection...", ""],
-            ["[SAFE] No device data is accessed.", "ok"],
-            ["[CORE] Preparing system alert...", ""],
-            ["[READY] Switching to warning sequence.", "bad"]
-        ];
-
-        const blueMessages = [
-            "СИСТЕМНЕ ПОВІДОМЛЕННЯ ЗАВАНТАЖУЄТЬСЯ...",
-            "ПЕРЕВІРКА ДЕМО-СЦЕНАРІЮ...",
-            "ПІДГОТОВКА ФІНАЛЬНОГО ПОПЕРЕДЖЕННЯ...",
-            "ПЕРЕХІД ДО НАСТУПНОГО ЕКРАНУ..."
-        ];
-
-        function schedule(callback, delay) {
-            const timer = setTimeout(() => {
-                if (!stopped) {
-                    callback();
-                }
-            }, delay);
-
-            timers.push(timer);
-        }
-
-        function showScene(sceneId) {
-            sceneIds.forEach((id) => {
-                get(id).classList.toggle("active", id === sceneId);
-            });
-        }
-
-        function updateClock() {
-            get("clock").textContent =
-                new Date().toLocaleTimeString("uk-UA");
-        }
-
-        function addTerminalLine(text, type) {
-            const line = document.createElement("div");
-
-            line.textContent = "> " + text;
-
-            if (type) {
-                line.className = type;
-            }
-
-            get("terminalOutput").appendChild(line);
-            get("terminalOutput").scrollTop =
-                get("terminalOutput").scrollHeight;
-        }
-
-        function runTerminal() {
-            if (currentLine >= terminalLines.length) {
-                schedule(showNotice, 900);
-                return;
-            }
-
-            const [message, type] = terminalLines[currentLine];
-
-            addTerminalLine(message, type);
-            currentLine++;
-
-            const percentage =
-                Math.round(currentLine / terminalLines.length * 100);
-
-            get("terminalProgress").style.width = percentage + "%";
-            get("terminalStatus").textContent =
-                "СТАН: " + percentage + "%";
-
-            schedule(runTerminal, 430);
-        }
-
-        function showNotice() {
-            showScene("noticed");
-            schedule(runBlueScreen, 3000);
-        }
-
-        function runBlueScreen() {
-            showScene("blue-screen");
-
-            let progress = 0;
-
-            function updateBlueProgress() {
-                progress += 25;
-
-                get("blueProgress").style.width = progress + "%";
-                get("blueMessage").textContent =
-                    blueMessages[progress / 25 - 1];
-
-                const randomCode = Math.floor(
-                    Math.random() * 0xffffffff
-                ).toString(16).toUpperCase().padStart(8, "0");
-
-                get("eventCode").textContent = "0x" + randomCode;
-
-                if (progress < 100) {
-                    schedule(updateBlueProgress, 900);
-                } else {
-                    schedule(showRedAlert, 1100);
-                }
-            }
-
-            updateBlueProgress();
-        }
-
-        function showRedAlert() {
-            showScene("red-alert");
-            schedule(showFinalScreen, 4800);
-        }
-
-        function showFinalScreen() {
-            showScene("final-screen");
-        }
-
-        function stopSimulation() {
-            stopped = true;
-
-            timers.forEach((timer) => clearTimeout(timer));
-
-            showFinalScreen();
-
-            get("final-screen").querySelector(".final-message").textContent =
-                "СИМУЛЯЦІЮ ЗУПИНЕНО";
-        }
-
-        function startSimulation() {
-            updateClock();
-            setInterval(updateClock, 1000);
-
-            schedule(runTerminal, 700);
-        }
-
-        get("exitButton").addEventListener("click", stopSimulation);
-
-        document.addEventListener("keydown", (event) => {
-            if (event.key === "Escape") {
-                stopSimulation();
-            }
-        });
-
-        window.addEventListener("load", startSimulation);
-    </script>
-</body>
-</html>
+<section class="scene" id="finalScene">
+<div class="final-ring"></div>
+<div class="final-word">GHOST</div>
+<div class="final-sub">CONNECTION TERMINATED</div>
+<div style="color:#fff7;font-size:10px;letter-spacing:.25em;margin-top:25px">END OF SIMULATION</div>
+</section>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const scenes=['intro','eyeScene','terminalScene','alertScene','maskScene','blueScene','finalScene'].map($);
+let current=0, timers=[], stopped=false;
+function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t}
+function flash(){ $('flash').classList.remove('hit');void $('flash').offsetWidth;$('flash').classList.add('hit')}
+function show(n){if(stopped)return;scenes[current].classList.remove('active');scenes[current].classList.add('out');later(()=>scenes[current]?.classList.remove('out'),850);current=n;scenes[current].classList.add('active');flash();$('status').textContent=['SIGNAL: UNKNOWN','EYE TRACKING: ACTIVE','PROCESS: RUNNING','WARNING: 0xF13','VISUAL ENTITY: DETECTED','SYSTEM: RECOVERY','SIGNAL: LOST'][n]+' // '+Math.random().toString(16).slice(2,6).toUpperCase()}
+const lines=[
+'[00:00:01] establishing encrypted channel...',
+'[00:00:02] response received: 0xGHOST',
+'[00:00:03] mapping visual environment...',
+'[00:00:04] warning: unknown process detected',
+'[00:00:05] loading fragment 01/07 ███░░░░',
+'[00:00:06] searching for signal origin...',
+'[00:00:07] origin: NOT FOUND',
+'[00:00:08] connection quality: 98.7%',
+'[00:00:09] why are you still watching?',
+'[00:00:10] visual layer compromised',
+'[00:00:11] rendering presence...',
+'[00:00:12] █████████████████████████',
+'[SYSTEM] do not trust what you see.'
+];
+let lineIndex=0;
+function typeLine(){if(stopped||lineIndex>=lines.length)return;const log=$('log');log.textContent+=lines[lineIndex]+'\n';lineIndex++;log.scrollTop=log.scrollHeight;later(typeLine,320+Math.random()*390)}
+const popupTexts=['UNKNOWN PROCESS','SIGNAL LOST','ACCESS VIOLATION','VISUAL ERROR','WHO IS THERE?','CONNECTION FAILED','ENTITY DETECTED','RETRYING...'];
+function spawnPopup(i){if(stopped)return;const p=document.createElement('div');p.className='popup';p.style.left=(3+Math.random()*68)+'%';p.style.top=(5+Math.random()*72)+'%';p.style.transform='rotate('+(Math.random()*8-4)+'deg)';p.innerHTML='<b>⚠ SYSTEM // '+String(i+1).padStart(2,'0')+'</b><p>'+popupTexts[i%popupTexts.length]+'</p><span>OK</span>';$('popups').appendChild(p);later(()=>p.remove(),1700+Math.random()*1200)}
+function burst(){for(let i=0;i<4;i++)later(()=>spawnPopup(i),i*230)}
+function sequence(){
+later(()=>show(1),2800);
+later(()=>show(2),6100);
+later(()=>{typeLine();burst();for(let i=0;i<8;i++)later(()=>spawnPopup(i+4),1500+i*650)},6200);
+later(()=>{flash();burst()},10500);
+later(()=>show(3),13700);
+later(()=>{for(let i=0;i<6;i++)later(()=>spawnPopup(i),i*180)},14000);
+later(()=>show(4),17700);
+later(()=>{flash();$('maskScene').style.filter='contrast(1.5)'},19000);
+later(()=>show(5),22200);
+later(()=>show(6),26000);
+later(()=>{ $('status').textContent='END OF SIMULATION';$('corner').textContent='THIS WAS A BROWSER-ONLY VISUAL EFFECT';},27000);
+}
+$('exit').addEventListener('click',stop);document.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+function stop(){stopped=true;timers.forEach(clearTimeout);$('stage').style.transition='opacity .5s';$('stage').style.opacity='0';later(()=>{document.body.innerHTML='<div style="background:#050208;color:#aaa;height:100vh;display:grid;place-items:center;font:14px monospace">SIMULATION CLOSED</div>'},550)}
+// Matrix rain
+const c=$('matrix'),ctx=c.getContext('2d');let drops=[],w=0,h=0,fs=16,cols=0;
+function resize(){w=c.width=innerWidth*devicePixelRatio;h=c.height=innerHeight*devicePixelRatio;fs=16*devicePixelRatio;cols=Math.ceil(w/fs);drops=Array(cols).fill(1)}
+addEventListener('resize',resize);resize();
+const chars='01アイウエオカキクケコサシスセソタチツテト<>/{}[]';
+function matrix(){ctx.fillStyle='rgba(2,0,8,.12)';ctx.fillRect(0,0,w,h);ctx.font=fs+'px monospace';for(let i=0;i<drops.length;i++){const ch=chars[Math.floor(Math.random()*chars.length)];ctx.fillStyle=Math.random()>.96?'#ff174d':'#00ff78';ctx.fillText(ch,i*fs,drops[i]*fs);if(drops[i]*fs>h&&Math.random()>.975)drops[i]=0;drops[i]++}requestAnimationFrame(matrix)}matrix();
+// Noise/static bursts
+const nc=$('noise'),nx=nc.getContext('2d');function noiseFrame(){if(nc.width!==innerWidth*devicePixelRatio||nc.height!==innerHeight*devicePixelRatio){nc.width=innerWidth*devicePixelRatio;nc.height=innerHeight*devicePixelRatio}nx.clearRect(0,0,nc.width,nc.height);if(Math.random()>.55){for(let i=0;i<45;i++){nx.fillStyle=Math.random()>.5?'rgba(255,0,60,.18)':'rgba(0,240,255,.15)';nx.fillRect(Math.random()*nc.width,Math.random()*nc.height,Math.random()*nc.width*.3,1+Math.random()*4)}}requestAnimationFrame(noiseFrame)}noiseFrame();
+sequence();
+})();
+</script>
+</body></html>
